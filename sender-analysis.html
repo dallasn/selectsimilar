@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Sender Analysis</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      background: #f5f5f5;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .header {
+      background: #2c3e50;
+      color: white;
+      padding: 15px 20px;
+      border-bottom: 3px solid #3498db;
+    }
+    
+    .header h1 {
+      font-size: 18px;
+      margin-bottom: 5px;
+    }
+    
+    .header .stats {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+    
+    .controls {
+      background: white;
+      padding: 10px 20px;
+      border-bottom: 1px solid #ddd;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    
+    .toolbar {
+      background: white;
+      padding: 10px 20px;
+      border-bottom: 1px solid #ddd;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .toolbar button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.2s, transform 0.1s;
+    }
+    
+    .toolbar button:hover {
+      transform: translateY(-1px);
+    }
+    
+    .toolbar button:active {
+      transform: translateY(0);
+    }
+    
+    .toolbar button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    .btn-move-folder {
+      background: #3498db;
+      color: white;
+    }
+    
+    .btn-move-folder:hover:not(:disabled) {
+      background: #2980b9;
+    }
+    
+    .btn-move-trash {
+      background: #e74c3c;
+      color: white;
+    }
+    
+    .btn-move-trash:hover:not(:disabled) {
+      background: #c0392b;
+    }
+    
+    .search-box {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    
+    .search-box:focus {
+      outline: none;
+      border-color: #3498db;
+    }
+    
+    .sender-list {
+      flex: 1;
+      overflow-y: auto;
+      background: white;
+      margin: 10px;
+      border-radius: 5px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .sender-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 20px;
+      border-bottom: 1px solid #eee;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    
+    .sender-item:hover {
+      background: #f8f9fa;
+    }
+    
+    .sender-item.selected {
+      background: #e3f2fd;
+    }
+    
+    .sender-info {
+      flex: 1;
+      min-width: 0;
+    }
+    
+    .sender-name {
+      font-weight: 600;
+      color: #2c3e50;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .sender-email {
+      font-size: 11px;
+      color: #7f8c8d;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .sender-count {
+      background: #3498db;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 12px;
+      margin-left: 10px;
+      min-width: 40px;
+      text-align: center;
+    }
+    
+    .context-menu {
+      position: fixed;
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 1000;
+      display: none;
+      min-width: 200px;
+    }
+    
+    .context-menu.show {
+      display: block;
+    }
+    
+    .context-menu-item {
+      padding: 10px 15px;
+      cursor: pointer;
+      border-bottom: 1px solid #eee;
+      transition: background 0.2s;
+    }
+    
+    .context-menu-item:last-child {
+      border-bottom: none;
+    }
+    
+    .context-menu-item:hover {
+      background: #f0f0f0;
+    }
+    
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      color: #7f8c8d;
+    }
+    
+    .empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      color: #7f8c8d;
+      flex-direction: column;
+      gap: 10px;
+    }
+    
+    .status-bar {
+      background: #ecf0f1;
+      padding: 8px 20px;
+      font-size: 11px;
+      color: #7f8c8d;
+      border-top: 1px solid #ddd;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Sender Analysis</h1>
+    <div class="stats" id="stats">Loading...</div>
+  </div>
+  
+  <div class="controls">
+    <input type="text" class="search-box" id="searchBox" placeholder="Search senders...">
+    <button id="refreshBtn" style="padding: 8px 16px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px;">Refresh</button>
+  </div>
+  
+  <div class="toolbar">
+    <button id="toolbarMoveToFolder" class="btn-move-folder" disabled>Move All to Folder</button>
+    <button id="toolbarMoveToTrash" class="btn-move-trash" disabled>Move All to Trash</button>
+  </div>
+  
+  <div class="sender-list" id="senderList">
+    <div class="loading">Loading sender data...</div>
+  </div>
+  
+  <div class="status-bar" id="statusBar">
+    Click to select | Right-click or use toolbar to move/delete | Double-click to select all from sender
+  </div>
+  
+  <div class="context-menu" id="contextMenu">
+    <div class="context-menu-item" id="moveToFolder">Move All to Folder</div>
+    <div class="context-menu-item" id="moveToTrash">Move All to Trash</div>
+  </div>
+  
+  <script src="sender-analysis.js"></script>
+</body>
+</html>
+
